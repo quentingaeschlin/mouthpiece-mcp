@@ -41,9 +41,11 @@ def test_macos_folders_are_application_support_and_caches():
                                  "/home/q/Library/Caches/mouthpiece"]
 
 
-def test_windows_folders_are_appdata_and_localappdata():
+def test_windows_folders_are_in_the_home_folder_outside_appdata():
     env = {"APPDATA": "/w/Roaming", "LOCALAPPDATA": "/w/Local"}
-    assert folders("Windows", env) == ["/w/Roaming/mouthpiece", "/w/Local/mouthpiece/cache"]
+    # Outside AppData: Windows gives each packaged app (Claude Desktop) its own copy of AppData, so
+    # Settings kept there would not be shared with the other clients on the computer.
+    assert folders("Windows", env) == ["/home/q/.mouthpiece/config", "/home/q/.mouthpiece/cache"]
 
 
 def test_british_voices_speak_british_english():

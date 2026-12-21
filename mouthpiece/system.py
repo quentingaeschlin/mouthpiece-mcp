@@ -63,9 +63,9 @@ class System:
 def folders(os_name: str, env: dict, home: Path) -> tuple[Path, Path]:
     """(config folder, cache folder) on `os_name`, as platform.system() names it."""
     if os_name == "Windows":
-        roaming = Path(env.get("APPDATA") or home / "AppData" / "Roaming")
-        local = Path(env.get("LOCALAPPDATA") or home / "AppData" / "Local")
-        return roaming / APP, local / APP / "cache"
+        # Not AppData: Windows gives each packaged app (Claude Desktop) a private copy of it, so a
+        # Voice chosen there would not reach the other clients, and the Model would download twice.
+        return home / f".{APP}" / "config", home / f".{APP}" / "cache"
     if os_name == "Darwin":
         return home / "Library" / "Application Support" / APP, home / "Library" / "Caches" / APP
     config = Path(env.get("XDG_CONFIG_HOME") or home / ".config")

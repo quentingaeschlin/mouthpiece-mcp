@@ -14,10 +14,17 @@ SENTENCE = "Mouthpiece is working."
 def report(system: System, out=None) -> tuple:
     """What `--check` found and played: a code, 0 when both Calls played, and the lines to print;
     `out`, when given, has each line as soon as it is known."""
-    in_use = settings.read(system.config_dir)
-    lines = ["Mouthpiece check",
-             f"System: {platform.system()} {platform.release()}, Python {platform.python_version()}",
-             f"Voice: {in_use['voice']}",
+    head = ["Mouthpiece check",
+            f"System: {platform.system()} {platform.release()}, Python {platform.python_version()}"]
+    try:
+        in_use = settings.read(system.config_dir)
+        own = settings.own_voice()
+    except MouthpieceError as error:
+        lines = head + [f"Settings: failed: {error}"]
+        for line in lines if out else ():
+            out(line)
+        return 1, lines
+    lines = head + [f"Voice: {in_use['voice']}" + (f", from {settings.OWN_VOICE}" if own else ""),
              f"Model: {in_use['model']}",
              f"Settings: {system.config_dir / settings.FILE}",
              f"Model files: {system.cache_dir}"]

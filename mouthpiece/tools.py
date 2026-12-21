@@ -37,7 +37,10 @@ def say(text: str, why: str, system: System) -> dict:
 
 
 def voices(system: System) -> dict:
-    return {"voices": list(settings.VOICES), **settings.read(system.config_dir)}
+    reply = {"voices": list(settings.VOICES), **settings.read(system.config_dir)}
+    if settings.own_voice():
+        reply["voice_set_by"] = settings.OWN_VOICE
+    return reply
 
 
 def set_voice(name: str, system: System) -> dict:

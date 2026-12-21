@@ -1,6 +1,6 @@
 [project]
 name = "mouthpiece-mcp"
-version = "0.1.0"
+version = "0.1.1rc1"
 description = "A voice for your agents, on the computer you sit at: an MCP server with a chime and local Kokoro speech."
 readme = "README.md"
 license = "MIT"

@@ -23,7 +23,7 @@ Speaks `text` in the Voice.
 
 ### `voices()`
 
-- Returns `{"voices": ["af_heart", ...], "voice": "<name>", "model": "full" | "small"}`.
+- Returns `{"voices": ["af_heart", ...], "voice": "<name>", "model": "full" | "small"}`, with `"voice_set_by": "MOUTHPIECE_VOICE"` when this client has its own Voice.
 
 ### `set_voice(name)`
 
@@ -32,6 +32,7 @@ Changes the Voice, for every agent and client on this computer, from the next Sa
 - `name` (string, required): one of the names `voices()` returns.
 - Returns `{"voice": "<name>"}`.
 - An unknown name changes nothing and is an error that lists the valid names.
+- A client with its own Voice keeps it; the shared Voice still changes for the others.
 
 ### `set_model(name)`
 
@@ -47,6 +48,7 @@ Changes the Model, for every agent and client on this computer, from the next Sa
 - There is no queue between sessions and no limit on Calls: when to call is settled between you and the agent.
 - The Voice and the Model are kept in one file in the user's config folder and are shared by every client. Until they are set, they are `af_heart` and `full`.
 - A Model's files download into the user's cache folder the first time a Say needs them, from kokoro-onnx's `model-files-v1.1` release: `full` is 325 MB, `small` 114 MB, and the voices 28 MB, each checked against its SHA-256. A download is written beside its file and moved into place only once checked. That Say returns once the download has finished and the sentence has played. A failed download is an error that says why; the next Say tries again.
+- A client can have its own Voice: `MOUTHPIECE_VOICE` in the `env` of its MCP configuration, set to one of the names `voices()` lists. That client speaks in it; the others keep the shared Voice. With several agents at work, each one is known by its voice. An unknown name is an error on every Say until it is fixed.
 - Nothing else is configured.
 
 ## Errors
@@ -61,6 +63,7 @@ Every failure is an MCP tool error with a plain-English message an agent can rep
 | The Model renders no sound | Says so; for `small`, asks to switch to `full` |
 | Another Call is still playing after 60 s | Says so |
 | An unknown Voice or Model name | Lists the valid names |
+| `MOUTHPIECE_VOICE` is not a voice | Says so, and lists the valid names |
 
 ## `--check`
 
@@ -69,7 +72,7 @@ Every failure is an MCP tool error with a plain-English message an agent can rep
 ## Platforms
 
 - macOS, Windows and Linux, on Python 3.11 to 3.13 (`uvx` fetches a matching Python).
-- The folders: on Linux `$XDG_CONFIG_HOME/mouthpiece` and `$XDG_CACHE_HOME/mouthpiece` (or `~/.config`, `~/.cache`); on macOS `~/Library/Application Support/mouthpiece` and `~/Library/Caches/mouthpiece`; on Windows `%APPDATA%\mouthpiece` and `%LOCALAPPDATA%\mouthpiece\cache`.
+- The folders: on Linux `$XDG_CONFIG_HOME/mouthpiece` and `$XDG_CACHE_HOME/mouthpiece` (or `~/.config`, `~/.cache`); on macOS `~/Library/Application Support/mouthpiece` and `~/Library/Caches/mouthpiece`; on Windows `%USERPROFILE%\.mouthpiece\config` and `%USERPROFILE%\.mouthpiece\cache`, outside AppData, which Windows gives each packaged app (Claude Desktop among them) its own copy of.
 - British voices (`b…`) speak British English, the others American English.
 - On Apple Silicon Macs the `small` model renders no sound; `full`, the default, works. A Say in `small` there says so and asks to switch.
 - Sound is played through miniaudio, whose wheels need no system library; the chime is a tone Mouthpiece generates.

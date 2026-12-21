@@ -26,8 +26,11 @@ The reason the agent gives for a Call, in its own words.
 The outcome of a Call: the sound or sentence has finished. A Call returns only once it is Played.
 
 **Voice**:
-The one voice every Say is spoken in. A Setting.
+The voice every Say is spoken in. A Setting, shared by every client, unless a client has its Own Voice.
 _Avoid_: speaker, persona
+
+**Own Voice**:
+A Voice one client is given in its MCP configuration (`MOUTHPIECE_VOICE`), so you know which agent is calling. It wins over the shared Voice for that client only.
 
 **Model**:
 Which Kokoro model renders every Say: **full** (the default, better sound) or **small** (a shorter download). A Setting.
@@ -40,7 +43,7 @@ One of the two things you choose: the Voice and the Model. You ask an agent to c
 
 - A **Call** is a **Chime** or a **Say**, and carries one **Why**.
 - Every **Say** is spoken in the **Voice**.
-- One **Voice** and one **Model** are shared by every agent on the computer.
+- One **Voice** and one **Model** are shared by every agent on the computer; a client with an **Own Voice** speaks in that instead.
 
 ## Flagged ambiguities
 

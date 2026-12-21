@@ -19,7 +19,8 @@ SAY = ("Speak a sentence aloud on the user's computer, in their chosen voice. Us
        "words.")
 VOICES = "List the voices, with the voice and the model in use now."
 SET_VOICE = ("Change the voice every agent on this computer speaks in. Only when the user asks. "
-             "`name` is one of the names `voices` lists.")
+             "`name` is one of the names `voices` lists. A client whose MCP config sets "
+             "MOUTHPIECE_VOICE keeps that voice; `voices` says so.")
 SET_MODEL = ("Change the speech model: `full` (better sound) or `small` (a shorter download). "
              "Only when the user asks.")
 

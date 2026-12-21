@@ -44,6 +44,9 @@ wheel in a folder whose path has no spaces: some clients split the path at a spa
 Then tell your agent when you want to hear from it: "chime when you are done, and say what you need if you
 are stuck." To change the voice, ask it: "use a British voice."
 
+Running several agents? Give each client its own voice, so you know who is calling, with `env` in its
+configuration: `"mouthpiece": { "command": "uvx", "args": ["mouthpiece-mcp"], "env": { "MOUTHPIECE_VOICE": "am_michael" } }`.
+
 Tested on Windows and Linux by hand, and on macOS, Windows and Linux in CI.
 See [docs/api.md](docs/api.md) for the tools and [docs/positioning.md](docs/positioning.md) for why it exists.
 
