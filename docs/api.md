@@ -1,0 +1,75 @@
+# API
+
+Mouthpiece is an MCP server over stdio. It has five tools, and one command for people: `--check`. Terms are defined in [CONTEXT.md](../CONTEXT.md).
+
+## Tools
+
+### `chime(why)`
+
+Plays a short sound.
+
+- `why` (string, required): the reason for the Call.
+- Returns once the sound has finished: `{"played": "chime"}`.
+
+### `say(text, why)`
+
+Speaks `text` in the Voice.
+
+- `text` (string, required): the sentence to speak.
+- `why` (string, required): the reason for the Call.
+- Returns once the text has finished: `{"played": "say", "voice": "<name>"}`.
+- The text is rendered sentence by sentence and each sentence plays while the next renders, so speech starts within a second or two, whatever the length.
+- The tool's description tells the agent to read a long text one paragraph per Say, so each Call stays well under any client's timeout.
+
+### `voices()`
+
+- Returns `{"voices": ["af_heart", ...], "voice": "<name>", "model": "full" | "small"}`.
+
+### `set_voice(name)`
+
+Changes the Voice, for every agent and client on this computer, from the next Say on.
+
+- `name` (string, required): one of the names `voices()` returns.
+- Returns `{"voice": "<name>"}`.
+- An unknown name changes nothing and is an error that lists the valid names.
+
+### `set_model(name)`
+
+Changes the Model, for every agent and client on this computer, from the next Say on.
+
+- `name`: `full` or `small`.
+- Returns `{"model": "<name>"}`.
+- Any other name changes nothing and is an error that lists the valid names.
+
+## Behaviour
+
+- One Call plays at a time on the computer, across every client: a Call made while another plays waits for it, so two Calls never talk over each other. A Call that has waited 60 s without its turn returns an error saying another Call is still playing.
+- There is no queue between sessions and no limit on Calls: when to call is settled between you and the agent.
+- The Voice and the Model are kept in one file in the user's config folder and are shared by every client. Until they are set, they are `af_heart` and `full`.
+- A Model's files download into the user's cache folder the first time a Say needs them, from kokoro-onnx's `model-files-v1.1` release: `full` is 325 MB, `small` 114 MB, and the voices 28 MB, each checked against its SHA-256. A download is written beside its file and moved into place only once checked. That Say returns once the download has finished and the sentence has played. A failed download is an error that says why; the next Say tries again.
+- Nothing else is configured.
+
+## Errors
+
+Every failure is an MCP tool error with a plain-English message an agent can repeat to you word for word. Nothing fails silently.
+
+| Case | Error |
+| --- | --- |
+| No audio output device | Says so, and names the backends miniaudio found |
+| A Model's download fails | Gives the cause and the download address, so the files can be fetched by hand; the next Say tries again |
+| `text` is empty | Says so; a long `text` is spoken as given, with no cap |
+| Another Call is still playing after 60 s | Says so |
+| An unknown Voice or Model name | Lists the valid names |
+
+## `--check`
+
+`uvx mouthpiece-mcp --check` plays the Chime and says one sentence in the Voice, without an agent, and prints what it found: system, Python, audio backends, Voice, Model and where its files are. A bug report starts with its output.
+
+## Platforms
+
+- macOS, Windows and Linux, on Python 3.11 to 3.13 (`uvx` fetches a matching Python).
+- The folders: on Linux `$XDG_CONFIG_HOME/mouthpiece` and `$XDG_CACHE_HOME/mouthpiece` (or `~/.config`, `~/.cache`); on macOS `~/Library/Application Support/mouthpiece` and `~/Library/Caches/mouthpiece`; on Windows `%APPDATA%\mouthpiece` and `%LOCALAPPDATA%\mouthpiece\cache`.
+- British voices (`b…`) speak British English, the others American English.
+- Sound is played through miniaudio, whose wheels need no system library; the chime is a tone Mouthpiece generates.
+- Playback sits behind one seam, so tests check what would play without making a sound.
+- Calls take turns through a lock file in Mouthpiece's cache folder (the `filelock` package); the system frees it if a process dies.

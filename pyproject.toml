@@ -1,0 +1,29 @@
+[project]
+name = "mouthpiece-mcp"
+version = "0.1.0rc1"
+description = "A voice for your agents, on the computer you sit at: an MCP server with a chime and local Kokoro speech."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "mcp>=2.1,<3",
+    "kokoro-onnx>=0.6.1",
+    "miniaudio>=1.61",
+    "filelock>=3.16",
+]
+
+[project.scripts]
+mouthpiece-mcp = "mouthpiece.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+exclude = [".gitea"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["mouthpiece"]
+
+[tool.ruff]
+line-length = 100

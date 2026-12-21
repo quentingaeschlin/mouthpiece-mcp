@@ -1,0 +1,24 @@
+name: Something does not work
+description: Mouthpiece did not chime, did not speak, or said something wrong.
+body:
+  - type: textarea
+    id: check
+    attributes:
+      label: The output of `uvx mouthpiece-mcp --check`
+      description: Run it in a terminal on the computer that should speak, and paste everything it prints.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Your MCP client
+      placeholder: Claude Desktop, Claude Code, Cursor, VS Code…
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true

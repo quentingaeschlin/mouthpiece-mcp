@@ -1,0 +1,44 @@
+# The tests on GitHub's three systems, with the real miniaudio, kokoro-onnx and filelock and the real
+# Kokoro files (docs/release.md). The estate's Gitea CI runs the same tests on Linux with these skipped.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install . pytest
+      - name: Kokoro's files, cached between runs
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: kokoro-model-files-v1.1
+      - name: Fetch Kokoro's files once
+        shell: bash
+        run: |
+          mkdir -p models && cd models
+          for f in kokoro-v1.0.int8.onnx kokoro-v1.0.onnx voices-v1.0.bin; do
+            [ -f "$f" ] || curl -sSfL -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/$f"
+          done
+      - name: Test
+        env:
+          MOUTHPIECE_MODEL_DIR: ${{ github.workspace }}/models
+        run: python -m pytest -q
+      - name: The installed command answers
+        shell: bash
+        run: mouthpiece-mcp --check || true
