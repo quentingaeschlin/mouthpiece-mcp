@@ -21,11 +21,11 @@ def chime(why: str, system: System) -> dict:
     return {"played": "chime"}
 
 
-def say(text: str, why: str, system: System) -> dict:
+def say(text: str, why: str, system: System, client: str | None = None) -> dict:
     parts = speech.sentences(text)
     if not parts:
         raise MouthpieceError(EMPTY)
-    settings_in_use = settings.read(system.config_dir)
+    settings_in_use = settings.read(system.config_dir, client)
     voice = settings_in_use["voice"]
     model = settings_in_use["model"]
     try:
@@ -36,14 +36,19 @@ def say(text: str, why: str, system: System) -> dict:
     return {"played": "say", "voice": voice}
 
 
-def voices(system: System) -> dict:
-    reply = {"voices": list(settings.VOICES), **settings.read(system.config_dir)}
-    if settings.own_voice():
-        reply["voice_set_by"] = settings.OWN_VOICE
+def voices(system: System, client: str | None = None) -> dict:
+    found = settings.in_use(system.config_dir, client)
+    reply = {"voices": list(settings.VOICES), "voice": found["voice"], "model": found["model"],
+             "shared_voice": found["shared_voice"]}
+    if found["source"]:
+        reply["voice_set_by"] = found["source"]
     return reply
 
 
-def set_voice(name: str, system: System) -> dict:
+def set_voice(name: str, system: System, just_this_agent: bool = False,
+              client: str | None = None) -> dict:
+    if just_this_agent:
+        return settings.change_own(system.config_dir, client, name)
     return settings.change(system.config_dir, "voice", name, settings.VOICES, "voice")
 
 

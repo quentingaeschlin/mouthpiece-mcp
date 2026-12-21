@@ -3,9 +3,11 @@ import asyncio
 
 from mouthpiece import server
 
-API = {"chime": ["why"], "say": ["text", "why"], "voices": [], "set_voice": ["name"],
-       "set_model": ["name"]}
+API = {"chime": ["why"], "say": ["text", "why"], "voices": [],
+       "set_voice": ["name", "just_this_agent"], "set_model": ["name"]}
+OPTIONAL = {"just_this_agent"}
 EXPECTED = {name: sorted(params) for name, params in API.items()}
+REQUIRED = {name: sorted(p for p in params if p not in OPTIONAL) for name, params in API.items()}
 
 
 def schemas(key):
@@ -17,8 +19,8 @@ def test_five_tools_with_their_parameters():
     assert schemas("properties") == EXPECTED
 
 
-def test_every_parameter_is_required():
-    assert schemas("required") == EXPECTED
+def test_every_parameter_is_required_but_just_this_agent():
+    assert schemas("required") == REQUIRED
 
 
 def test_say_tells_the_agent_to_read_by_paragraph():

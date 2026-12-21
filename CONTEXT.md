@@ -30,7 +30,7 @@ The voice every Say is spoken in. A Setting, shared by every client, unless a cl
 _Avoid_: speaker, persona
 
 **Own Voice**:
-A Voice one client is given in its MCP configuration (`MOUTHPIECE_VOICE`), so you know which agent is calling. It wins over the shared Voice for that client only.
+A Voice one agent speaks in instead of the shared one, so you know which agent is calling. You ask the agent for it, or set it in the client's configuration. Agents are told apart by their client's name, so two windows of the same client share one.
 
 **Model**:
 Which Kokoro model renders every Say: **full** (the default, better sound) or **small** (a shorter download). A Setting.

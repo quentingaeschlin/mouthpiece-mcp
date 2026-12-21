@@ -23,16 +23,18 @@ Speaks `text` in the Voice.
 
 ### `voices()`
 
-- Returns `{"voices": ["af_heart", ...], "voice": "<name>", "model": "full" | "small"}`, with `"voice_set_by": "MOUTHPIECE_VOICE"` when this client has its own Voice.
+- Returns `{"voices": ["af_heart", ...], "voice": "<name>", "model": "full" | "small", "shared_voice": "<name>"}`: `voice` is the one this agent speaks in. When that is not the shared Voice, `"voice_set_by"` says why: `"set_voice for this agent"` or `"MOUTHPIECE_VOICE"`.
 
-### `set_voice(name)`
+### `set_voice(name, just_this_agent)`
 
-Changes the Voice, for every agent and client on this computer, from the next Say on.
+Changes the Voice, from the next Say on.
 
 - `name` (string, required): one of the names `voices()` returns.
-- Returns `{"voice": "<name>"}`.
+- `just_this_agent` (boolean, optional, default `false`): `false` changes the shared Voice, for every agent and client on this computer. `true` gives only the calling agent an Own Voice, so you know it by its voice; the name `shared` gives it the shared Voice again.
+- Returns `{"voice": "<name>"}`, or `{"voice": "<name>", "for": "<client>"}` for an Own Voice.
+- An Own Voice is kept under the client's name from the MCP handshake (`claude-code`, `cursor`…); two windows of the same client share it. A client that gives no name cannot have one this way, and is told to use `MOUTHPIECE_VOICE`.
 - An unknown name changes nothing and is an error that lists the valid names.
-- A client with its own Voice keeps it; the shared Voice still changes for the others.
+- A client whose configuration sets `MOUTHPIECE_VOICE` keeps that voice.
 
 ### `set_model(name)`
 
@@ -48,7 +50,7 @@ Changes the Model, for every agent and client on this computer, from the next Sa
 - There is no queue between sessions and no limit on Calls: when to call is settled between you and the agent.
 - The Voice and the Model are kept in one file in the user's config folder and are shared by every client. Until they are set, they are `af_heart` and `full`.
 - A Model's files download into the user's cache folder the first time a Say needs them, from kokoro-onnx's `model-files-v1.1` release: `full` is 325 MB, `small` 114 MB, and the voices 28 MB, each checked against its SHA-256. A download is written beside its file and moved into place only once checked. That Say returns once the download has finished and the sentence has played. A failed download is an error that says why; the next Say tries again.
-- A client can have its own Voice: `MOUTHPIECE_VOICE` in the `env` of its MCP configuration, set to one of the names `voices()` lists. That client speaks in it; the others keep the shared Voice. With several agents at work, each one is known by its voice. An unknown name is an error on every Say until it is fixed.
+- An agent can have an Own Voice, so that with several agents at work each is known by its voice. Ask it ("use a voice of your own"), and it calls `set_voice(name, just_this_agent=true)`. Or set `MOUTHPIECE_VOICE` in the `env` of the client's MCP configuration, which wins over both; an unknown name there is an error on every Say until it is fixed.
 - Nothing else is configured.
 
 ## Errors

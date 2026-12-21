@@ -4,7 +4,7 @@ from __future__ import annotations
 import sys
 import threading
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from . import check, tools
@@ -18,9 +18,11 @@ SAY = ("Speak a sentence aloud on the user's computer, in their chosen voice. Us
        "once per paragraph. Returns once the text has been spoken. `why` is your reason, in a few "
        "words.")
 VOICES = "List the voices, with the voice and the model in use now."
-SET_VOICE = ("Change the voice every agent on this computer speaks in. Only when the user asks. "
-             "`name` is one of the names `voices` lists. A client whose MCP config sets "
-             "MOUTHPIECE_VOICE keeps that voice; `voices` says so.")
+SET_VOICE = ("Change the voice, only when the user asks. `name` is one of the names `voices` "
+             "lists. By default this changes the shared voice every agent on this computer speaks "
+             "in. With `just_this_agent` true it gives only you a voice of your own, so the user "
+             "knows you by it; the name `shared` gives you the shared voice again. A client whose "
+             "MCP config sets MOUTHPIECE_VOICE keeps that voice; `voices` says so.")
 SET_MODEL = ("Change the speech model: `full` (better sound) or `small` (a shorter download). "
              "Only when the user asks.")
 
@@ -34,6 +36,15 @@ def answered(call):
         return call()
     except MouthpieceError as exc:
         raise ToolError(str(exc)) from None
+
+
+def client_of(ctx) -> str | None:
+    """The calling client's name from the MCP handshake (claude-code, cursor…), or None: when the
+    client gives none, or there is no request to ask (the SDK raises ValueError then)."""
+    try:
+        return ctx.session.client_params.client_info.name or None
+    except (AttributeError, ValueError):
+        return None
 
 
 def system():
@@ -50,18 +61,18 @@ def chime(why: str) -> dict:
 
 
 @app.tool(description=SAY)
-def say(text: str, why: str) -> dict:
-    return answered(lambda: tools.say(text, why, system()))
+def say(text: str, why: str, ctx: Context) -> dict:
+    return answered(lambda: tools.say(text, why, system(), client_of(ctx)))
 
 
 @app.tool(description=VOICES)
-def voices() -> dict:
-    return answered(lambda: tools.voices(system()))
+def voices(ctx: Context) -> dict:
+    return answered(lambda: tools.voices(system(), client_of(ctx)))
 
 
 @app.tool(description=SET_VOICE)
-def set_voice(name: str) -> dict:
-    return answered(lambda: tools.set_voice(name, system()))
+def set_voice(name: str, ctx: Context, just_this_agent: bool = False) -> dict:
+    return answered(lambda: tools.set_voice(name, system(), just_this_agent, client_of(ctx)))
 
 
 @app.tool(description=SET_MODEL)
