@@ -5,6 +5,8 @@ name: release
 on:
   push:
     tags: ["v*"]
+  # A tag whose push did not start this can be released by hand: Run workflow, on that tag.
+  workflow_dispatch:
 
 jobs:
   test:

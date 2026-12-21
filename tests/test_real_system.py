@@ -10,7 +10,10 @@ import hashlib
 import http.server
 import multiprocessing
 import os
+import platform
+import sys
 import threading
+import types
 import time
 from pathlib import Path
 
@@ -24,7 +27,7 @@ HOME = Path("/home/q")
 
 def folders(os_name, env=None):
     config, cache = system.folders(os_name, env or {}, HOME)
-    return [str(config), str(cache)]
+    return [config.as_posix(), cache.as_posix()]
 
 
 def test_linux_folders_follow_xdg_or_fall_back_to_home():
@@ -156,6 +159,11 @@ def test_a_second_process_waits_for_the_turn_and_gives_up_at_its_timeout(tmp_pat
 # Kokoro, on its real files.
 
 MODELS = os.environ.get("MOUTHPIECE_MODEL_DIR")
+APPLE_SILICON = platform.system() == "Darwin" and platform.machine() == "arm64"
+SMALL_SILENT = ("The small model produced no sound on this computer. Ask your agent to switch to the "
+                "full model.")
+FULL_SILENT = ("The full model produced no sound on this computer. Run `uvx mouthpiece-mcp --check` "
+               "and open an issue on Mouthpiece's GitHub page with its output.")
 needs_models = pytest.mark.skipif(not MODELS, reason="MOUTHPIECE_MODEL_DIR not set")
 
 
@@ -163,6 +171,12 @@ needs_models = pytest.mark.skipif(not MODELS, reason="MOUTHPIECE_MODEL_DIR not s
 @pytest.mark.parametrize("model", ["small", "full"])
 def test_kokoro_renders_a_sentence_in_each_model(model):
     pytest.importorskip("kokoro_onnx")
+    if model == "small" and APPLE_SILICON:
+        # The int8 model renders nothing on Apple Silicon (CI, 21 Dec): Mouthpiece says so plainly.
+        with pytest.raises(MouthpieceError) as caught:
+            system.Renderer(Path(MODELS))("Mouthpiece is working.", "af_heart", model)
+        assert str(caught.value) == SMALL_SILENT
+        return
     samples, rate = system.Renderer(Path(MODELS))("Mouthpiece is working.", "af_heart", model)
     assert [rate, len(samples) > rate // 2, float(max(abs(s) for s in samples)) > 0.05] == [
         24000, True, True]
@@ -171,7 +185,7 @@ def test_kokoro_renders_a_sentence_in_each_model(model):
 @needs_models
 def test_kokoro_speaks_british_english_for_a_british_voice():
     pytest.importorskip("kokoro_onnx")
-    samples, rate = system.Renderer(Path(MODELS))("Good evening.", "bf_emma", "small")
+    samples, rate = system.Renderer(Path(MODELS))("Good evening.", "bf_emma", "full")
     assert rate == 24000 and len(samples) > 0
 
 
@@ -206,3 +220,37 @@ def test_a_failed_prefetch_is_left_for_the_first_say(tmp_path, monkeypatch):
 
     monkeypatch.setattr(system, "fetch", refuse)
     assert system.prefetch(tmp_path / "config", tmp_path / "cache") is None
+
+
+# A render that fails or comes back empty, with a stand-in Kokoro.
+
+def rendered_by(tmp_path, monkeypatch, create, model):
+    class Stand:
+        def __init__(self, *files):
+            pass
+
+        def create(self, *args, **kwargs):
+            return create()
+
+    monkeypatch.setitem(sys.modules, "kokoro_onnx", types.SimpleNamespace(Kokoro=Stand))
+    monkeypatch.setattr(system, "fetch", lambda name, cache: tmp_path / name)
+    try:
+        return system.Renderer(tmp_path)("Hello.", "af_heart", model)
+    except MouthpieceError as exc:
+        return str(exc)
+
+
+def crash():
+    raise ValueError("zero-size array to reduction operation maximum which has no identity")
+
+
+def test_a_render_that_crashes_is_a_plain_error(tmp_path, monkeypatch):
+    assert rendered_by(tmp_path, monkeypatch, crash, "small") == SMALL_SILENT
+
+
+def test_an_empty_render_is_a_plain_error(tmp_path, monkeypatch):
+    assert rendered_by(tmp_path, monkeypatch, lambda: ([], 24000), "full") == FULL_SILENT
+
+
+def test_a_render_with_sound_is_returned_as_is(tmp_path, monkeypatch):
+    assert rendered_by(tmp_path, monkeypatch, lambda: ([0.1, 0.2], 24000), "full") == ([0.1, 0.2], 24000)

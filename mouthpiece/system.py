@@ -31,6 +31,13 @@ FILES = {
     "voices": ("voices-v1.0.bin", "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"),
 }
 CHUNK = 1 << 20
+# What a Say tells the agent when Kokoro renders nothing (the int8 model on Apple Silicon does).
+SILENT = {
+    "small": "The small model produced no sound on this computer. Ask your agent to switch to the "
+             "full model.",
+    "full": "The {model} model produced no sound on this computer. Run `uvx mouthpiece-mcp --check` "
+            "and open an issue on Mouthpiece's GitHub page with its output.",
+}
 FETCHING = threading.Lock()
 DRAIN_SECONDS = 0.3
 
@@ -131,7 +138,13 @@ class Renderer:
                 self.loaded[model] = Kokoro(str(fetch(model, self.cache_dir)),
                                             str(fetch("voices", self.cache_dir)))
             kokoro = self.loaded[model]
-        return kokoro.create(sentence, voice=voice, lang=lang_of(voice))
+        try:
+            samples, rate = kokoro.create(sentence, voice=voice, lang=lang_of(voice))
+        except Exception:
+            samples, rate = [], 0
+        if len(samples) == 0:
+            raise MouthpieceError(SILENT.get(model, SILENT["full"]).format(model=model))
+        return samples, rate
 
 
 def play(samples: Samples, rate: int, backends=None) -> None:

@@ -23,7 +23,8 @@ def _module_under_test():
 def checked(busy=False):
     computer = FakeComputer(tempfile.mkdtemp(), busy=busy)
     code, lines = _module_under_test().report(computer.system())
-    computer.code, computer.lines = code, [line.replace(str(computer.folder), "<folder>") for line in lines]
+    computer.code, computer.lines = code, [line.replace(str(computer.folder), "<folder>").replace("\\", "/")
+                                           for line in lines]
     return computer
 
 

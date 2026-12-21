@@ -58,6 +58,7 @@ Every failure is an MCP tool error with a plain-English message an agent can rep
 | No audio output device | Says so, and names the backends miniaudio found |
 | A Model's download fails | Gives the cause and the download address, so the files can be fetched by hand; the next Say tries again |
 | `text` is empty | Says so; a long `text` is spoken as given, with no cap |
+| The Model renders no sound | Says so; for `small`, asks to switch to `full` |
 | Another Call is still playing after 60 s | Says so |
 | An unknown Voice or Model name | Lists the valid names |
 
@@ -70,6 +71,7 @@ Every failure is an MCP tool error with a plain-English message an agent can rep
 - macOS, Windows and Linux, on Python 3.11 to 3.13 (`uvx` fetches a matching Python).
 - The folders: on Linux `$XDG_CONFIG_HOME/mouthpiece` and `$XDG_CACHE_HOME/mouthpiece` (or `~/.config`, `~/.cache`); on macOS `~/Library/Application Support/mouthpiece` and `~/Library/Caches/mouthpiece`; on Windows `%APPDATA%\mouthpiece` and `%LOCALAPPDATA%\mouthpiece\cache`.
 - British voices (`b…`) speak British English, the others American English.
+- On Apple Silicon Macs the `small` model renders no sound; `full`, the default, works. A Say in `small` there says so and asks to switch.
 - Sound is played through miniaudio, whose wheels need no system library; the chime is a tone Mouthpiece generates.
 - Playback sits behind one seam, so tests check what would play without making a sound.
 - Calls take turns through a lock file in Mouthpiece's cache folder (the `filelock` package); the system frees it if a process dies.
